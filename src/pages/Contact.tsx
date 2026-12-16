@@ -1,4 +1,4 @@
-import React, { useEffect } from 'react';
+import React, { useEffect, useState } from 'react';
 import { Helmet } from 'react-helmet';
 import { FaPhone, FaEnvelope, FaMapMarkerAlt } from 'react-icons/fa';
 import Map from '../map';
@@ -10,7 +10,44 @@ const Contact: React.FC = () => {
   }, []);
 
   const [state, handleSubmit] = useForm('xeojgdnk');
-  console.log(state);
+  const [whatsappUrl, setWhatsappUrl] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (state.succeeded && whatsappUrl) {
+      const timer = setTimeout(() => {
+        window.location.href = whatsappUrl;
+      }, 1000);
+
+      return () => clearTimeout(timer);
+    }
+  }, [state.succeeded, whatsappUrl]);
+
+  const handleContactSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
+    e.preventDefault();
+    const formData = new FormData(e.currentTarget);
+    const name = String(formData.get('name') || '').trim();
+    const phone = String(formData.get('phone') || '').trim();
+    const email = String(formData.get('email') || '').trim();
+    const date = String(formData.get('date') || '').trim();
+    const appointmentType = String(formData.get('appointmentType') || 'Not specified');
+    const hours = String(formData.get('hours') || '').trim();
+    const userMessage = String(formData.get('message') || '').trim();
+
+    const message = `New Consultation Request:
+Name: ${name}
+Phone: ${phone}
+Email: ${email}
+Appointment: ${appointmentType}
+Date: ${date}
+Hours: ${hours}
+Message: ${userMessage}`;
+
+    const whatsappNumber = '919934035397';
+    const url = `https://wa.me/${whatsappNumber}?text=${encodeURIComponent(message)}`;
+    setWhatsappUrl(url);
+
+    await handleSubmit(e);
+  };
   return (
     <>
       <Helmet>
@@ -93,11 +130,26 @@ const Contact: React.FC = () => {
               <h3 className="text-2xl font-bold mb-8 text-center text-zinc-900 md:text-3xl lg:text-3xl">Request a Consultation</h3>
 
               {state.succeeded ? (
-                <h3 className="text-2xl font-bold mb-4 text-green-600">
-                  Your Form has been sent successfully!
-                </h3>
+                <div className="space-y-4">
+                  <h3 className="text-2xl font-bold text-green-600">
+                    Your Form has been sent successfully!
+                  </h3>
+                  <p className="text-gray-600">
+                    Redirecting you to WhatsApp...
+                  </p>
+                  {whatsappUrl && (
+                    <a
+                      href={whatsappUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-block bg-teal-600 text-white font-semibold py-2.5 px-5 rounded-md hover:bg-teal-700 transition duration-300"
+                    >
+                      Continue to WhatsApp
+                    </a>
+                  )}
+                </div>
               ) : (
-                <form onSubmit={handleSubmit} className="space-y-6">
+                <form onSubmit={handleContactSubmit} className="space-y-6">
                   <div className="mb-6">
                     <label htmlFor="name" className="block text-gray-700 text-sm font-semibold mb-2">Name</label>
                     <input
@@ -195,9 +247,10 @@ const Contact: React.FC = () => {
 
                   <button
                     type="submit"
-                    className="w-full bg-white text-gray-600 font-semibold py-3 px-6 border border-solid border-teal-800  rounded-md hover:text-gray-900 transition duration-300 ease-in-out transform  hover:-translate-y-1 hover:shadow-lg"
+                    disabled={state.submitting}
+                    className="w-full bg-white text-gray-600 font-semibold py-3 px-6 border border-solid border-teal-800  rounded-md hover:text-gray-900 transition duration-300 ease-in-out transform  hover:-translate-y-1 hover:shadow-lg disabled:opacity-50 disabled:cursor-not-allowed"
                   >
-                    Submit Consultation Request
+                    {state.submitting ? 'Submitting...' : 'Submit Consultation Request'}
                   </button>
                 </form>
               )}
